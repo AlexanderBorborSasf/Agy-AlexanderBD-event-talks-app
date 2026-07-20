@@ -55,6 +55,10 @@ document.addEventListener('DOMContentLoaded', () => {
         hashtagChips: document.getElementById('hashtagChips'),
         presetButtons: document.querySelectorAll('.preset-btn'),
 
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeToggleText: document.getElementById('themeToggleText'),
+
         // Toast
         toast: document.getElementById('toast'),
         toastMessage: document.getElementById('toastMessage')
@@ -74,12 +78,49 @@ document.addEventListener('DOMContentLoaded', () => {
     init();
 
     function init() {
+        initTheme();
         bindEvents();
         fetchReleaseNotes();
     }
 
+    // --- THEME MANAGEMENT ---
+    function initTheme() {
+        const savedTheme = localStorage.getItem('bq_theme') || 'dark';
+        applyTheme(savedTheme);
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('bq_theme', theme);
+        
+        const isLight = theme === 'light';
+        if (elements.themeToggleBtn) {
+            const sunIcon = elements.themeToggleBtn.querySelector('.sun-icon');
+            const moonIcon = elements.themeToggleBtn.querySelector('.moon-icon');
+            if (sunIcon) sunIcon.classList.toggle('hidden', isLight);
+            if (moonIcon) moonIcon.classList.toggle('hidden', !isLight);
+        }
+    }
+
+    function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        applyTheme(newTheme);
+        showToast(`Switched to ${newTheme === 'light' ? 'Light' : 'Dark'} mode`);
+    }
+
     // --- EVENT BINDINGS ---
     function bindEvents() {
+        // Theme toggle
+        if (elements.themeToggleBtn) {
+            elements.themeToggleBtn.addEventListener('click', toggleTheme);
+        }
+
+        // Export CSV button
+        if (elements.exportCsvBtn) {
+            elements.exportCsvBtn.addEventListener('click', exportToCSV);
+        }
+
         // Refresh button click
         elements.refreshBtn.addEventListener('click', () => {
             fetchReleaseNotes(true);
@@ -328,10 +369,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 openTweetModal(item);
             });
 
-            card.querySelector('.copy-text-btn').addEventListener('click', (e) => {
-                const text = e.currentTarget.dataset.text;
-                navigator.clipboard.writeText(text).then(() => {
-                    showToast('Update summary copied!');
+            card.querySelector('.copy-text-btn').addEventListener('click', () => {
+                const formattedCopy = `📌 BigQuery Update (${item.date})\nType: ${item.category}\n\nSummary:\n${item.text}\n\nLink: ${item.link}`;
+                navigator.clipboard.writeText(formattedCopy).then(() => {
+                    showToast('Full update summary copied to clipboard!');
                 });
             });
 
@@ -344,6 +385,54 @@ document.addEventListener('DOMContentLoaded', () => {
 
             grid.appendChild(card);
         });
+    }
+
+    function getFilteredItems() {
+        return state.items.filter(item => {
+            const matchCat = state.activeCategory === 'ALL' || item.category === state.activeCategory;
+            const matchSearch = !state.searchQuery || 
+                item.text.toLowerCase().includes(state.searchQuery) ||
+                item.date.toLowerCase().includes(state.searchQuery) ||
+                item.category.toLowerCase().includes(state.searchQuery);
+            return matchCat && matchSearch;
+        });
+    }
+
+    function exportToCSV() {
+        const filtered = getFilteredItems();
+        if (filtered.length === 0) {
+            showToast('No updates match your filters to export!');
+            return;
+        }
+
+        const headers = ['ID', 'Date', 'Category', 'Summary', 'URL'];
+        const rows = [headers];
+
+        filtered.forEach(item => {
+            const cleanSummary = item.text.replace(/"/g, '""');
+            rows.push([
+                `"${item.id}"`,
+                `"${item.date}"`,
+                `"${item.category}"`,
+                `"${cleanSummary}"`,
+                `"${item.link}"`
+            ]);
+        });
+
+        const csvString = '\uFEFF' + rows.map(row => row.join(',')).join('\n');
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        const dateStr = new Date().toISOString().slice(0, 10);
+        link.setAttribute('download', `bigquery_release_notes_${dateStr}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast(`Exported ${filtered.length} updates to CSV file!`);
     }
 
     // --- TWEET MODAL FUNCTIONS ---

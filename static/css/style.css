@@ -45,6 +45,56 @@
     --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Light Theme Overrides */
+html[data-theme="light"] {
+    --bg-dark: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f1f5f9;
+    --border-color: rgba(0, 0, 0, 0.08);
+    --border-color-hover: rgba(66, 133, 244, 0.4);
+    
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.06);
+    --shadow-glow: 0 0 25px rgba(66, 133, 244, 0.1);
+}
+
+html[data-theme="light"] body {
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(66, 133, 244, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(0, 229, 255, 0.04) 0%, transparent 40%);
+}
+
+html[data-theme="light"] .brand-title {
+    background: linear-gradient(135deg, #0f172a 30%, #1e40af 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+html[data-theme="light"] .card-body a {
+    color: #1d4ed8;
+}
+
+html[data-theme="light"] .card-body code {
+    background: rgba(0, 0, 0, 0.06);
+    color: #0f172a;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] #tweetTextarea {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+html[data-theme="light"] .modal-card {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
 /* Global Reset */
 * {
     margin: 0;
@@ -385,6 +435,12 @@ body {
 .feed-counter {
     font-size: 0.875rem;
     color: var(--text-muted);
+}
+
+.feed-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
 }
 
 /* Grid & Cards */
